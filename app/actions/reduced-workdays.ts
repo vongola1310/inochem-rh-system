@@ -5,7 +5,7 @@ import { attendanceActor, actionError, fail } from '@/lib/attendance/access'
 import { asJson, attendanceTransaction, checkVersion, markAttendanceStale } from '@/lib/attendance/service'
 import { datesBetween, parseDate, timeSeconds } from '@/lib/attendance/dates'
 
-function refresh() { revalidatePath('/admin/reduced-workdays'); revalidatePath('/admin/attendance', 'layout') }
+function refresh() { revalidatePath('/admin/reduced-workdays'); revalidatePath('/admin/attendance', 'layout'); revalidatePath('/') }
 export async function saveReducedWorkday(form: FormData) {
   try {
     const actor = await attendanceActor(['HR', 'ADMIN'])
