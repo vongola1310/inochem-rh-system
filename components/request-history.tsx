@@ -69,8 +69,10 @@ const getTypeIcon = (type: string) => {
 export async function RequestHistory({
   userId,
   searchParams = {},
+  readOnly = false,
 }: {
   userId: string
+  readOnly?: boolean
   searchParams?: { [key: string]: string | string[] | undefined }
 }) {
   const pageSize = 5
@@ -96,7 +98,7 @@ export async function RequestHistory({
       else if (value !== undefined) params.set(key, value)
     })
     params.set('requestsPage', String(page))
-    return `/?${params.toString()}#my-requests`
+    return `${readOnly ? "/profile" : "/"}?${params.toString()}#my-requests`
   }
 
   return (
@@ -105,10 +107,10 @@ export async function RequestHistory({
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h2 className="text-base font-semibold text-slate-900">
-              Gestionar mis solicitudes
+              {readOnly ? 'Historial de solicitudes' : 'Gestionar mis solicitudes'}
             </h2>
             <p className="mt-1 text-xs text-slate-500">Tus vacaciones y permisos, del más reciente al más antiguo.</p>
-            <Link href="/vacations/cancellations" className="mt-3 inline-block text-sm font-medium text-[#3e712c] underline underline-offset-4">Cancelar vacaciones solicitadas</Link>
+            {!readOnly && <Link href="/vacations/cancellations" className="mt-3 inline-block text-sm font-medium text-[#3e712c] underline underline-offset-4">Cancelar vacaciones solicitadas</Link>}
           </div>
           <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">{totalRequests}</span>
         </div>
@@ -121,8 +123,8 @@ export async function RequestHistory({
               <FileText className="h-6 w-6 text-slate-300" />
             </div>
             <p className="text-sm font-medium text-slate-600">Aún no tienes solicitudes</p>
-            <p className="text-sm text-slate-500 mt-1">Cuando envíes una, podrás gestionarla aquí.</p>
-            <Button asChild variant="outline" size="sm" className="mt-5 border-[#dce8d7] text-[#3e712c]"><Link href="/?view=new">Crear mi primera solicitud</Link></Button>
+            <p className="text-sm text-slate-500 mt-1">{readOnly ? 'Aquí aparecerán tus vacaciones y permisos.' : 'Cuando envíes una, podrás gestionarla aquí.'}</p>
+            {!readOnly && <Button asChild variant="outline" size="sm" className="mt-5 border-[#dce8d7] text-[#3e712c]"><Link href="/?view=new">Crear mi primera solicitud</Link></Button>}
           </div>
         ) : (
           <ul className="divide-y divide-slate-100">

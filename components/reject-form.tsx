@@ -7,9 +7,10 @@ import { processRequest } from '@/app/actions/manage-request'
 
 interface RejectFormProps {
   requestId: string
+  returnTo?: string
 }
 
-export function RejectForm({ requestId }: RejectFormProps) {
+export function RejectForm({ requestId, returnTo = '/' }: RejectFormProps) {
   const [showReason, setShowReason] = useState(false)
   const [reason, setReason] = useState('')
 
@@ -50,6 +51,7 @@ export function RejectForm({ requestId }: RejectFormProps) {
         <form action={processRequest} className="flex-1">
           <input type="hidden" name="requestId" value={requestId} />
           <input type="hidden" name="action" value="REJECT" />
+          <input type="hidden" name="returnTo" value={returnTo} />
           <input type="hidden" name="reason" value={reason} />
           <Button 
             type="submit"

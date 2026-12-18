@@ -19,8 +19,15 @@ export function PlanningCalendar({ calendar, today, people, events, holidays }: 
   const router = useRouter()
   const [person, setPerson] = useState('all'), [category, setCategory] = useState('all'), [pending, setPending] = useState(true)
   const [view, setView] = useState<'month' | 'agenda'>('month'), [selected, setSelected] = useState<PlanningEvent | null>(null)
-  useEffect(() => { setSelected(null) }, [calendar.month])
+  const [selectedDay, setSelectedDay] = useState<string | null>(null)
+  useEffect(() => { setSelected(null); setSelectedDay(null) }, [calendar.month])
+  const reviewHref = (requestId: string) => '/dashboard/requests/' + encodeURIComponent(requestId) +
+    '?returnTo=' + encodeURIComponent('/planning?month=' + calendar.month)
   const shown = useMemo(() => events.filter(event => (person === 'all' || event.userId === person) && (category === 'all' || event.category === category) && (pending || !event.pending)), [events, person, category, pending])
+  const byDay = useMemo(() => new Map(calendar.days.map(day => [
+    day, shown.filter(event => event.start <= day && event.end >= day)
+      .sort((a, b) => Number(b.pending) - Number(a.pending) || a.name.localeCompare(b.name, 'es')),
+  ])), [shown, calendar])
   const weeks = useMemo(() => Array.from({ length: 6 }, (_, index) => ({ days: calendar.days.slice(index * 7, index * 7 + 7), ...planningWeek(shown, calendar.days[index * 7]) })), [shown, calendar])
   const monthName = new Intl.DateTimeFormat('es-MX', { timeZone: 'UTC', month: 'long', year: 'numeric' }).format(parseDate(calendar.month + '-01'))
   const holidayMap = new Map(holidays.map(h => [h.date, h.name]))
@@ -39,7 +46,13 @@ export function PlanningCalendar({ calendar, today, people, events, holidays }: 
         <div className="min-w-[980px]">
           <div className="grid grid-cols-7 border-b border-slate-200 bg-slate-50">{['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'].map(day => <div key={day} className="px-3 py-3 text-xs font-semibold text-slate-600">{day}</div>)}</div>
           {weeks.map(week => <section key={week.days[0]} aria-label={`Semana del ${displayDate(week.days[0])}`} className="relative border-b border-slate-200 last:border-b-0" style={{ minHeight: `max(112px, calc((100dvh - 320px) / 6), ${44 + week.lanes * 28}px)` }}>
-            <div className="absolute inset-0 grid grid-cols-7">{week.days.map((date, index) => <div key={date} className={'min-w-0 border-r border-slate-100 px-2 py-1.5 last:border-r-0 ' + (date.slice(0, 7) !== calendar.month ? 'bg-slate-100/70 text-slate-400' : index > 4 ? 'bg-slate-50 text-slate-500' : 'text-slate-700')}><div className="flex items-center gap-1"><span className={'inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm ' + (date === today ? 'bg-[#3e712c] font-bold text-white' : '')} aria-label={`${displayWeekday(date)} ${displayDate(date)}${date === today ? ', hoy' : ''}`}>{Number(date.slice(8))}</span>{holidayMap.has(date) && <span title={holidayMap.get(date)} className="truncate text-[10px] font-medium text-amber-800">{holidayMap.get(date)}</span>}</div></div>)}</div>
+            <div className="absolute inset-0 grid grid-cols-7">{week.days.map((date, index) => <div key={date} className={'min-w-0 border-r border-slate-100 px-2 py-1.5 last:border-r-0 ' + (date.slice(0, 7) !== calendar.month ? 'bg-slate-100/70 text-slate-400' : index > 4 ? 'bg-slate-50 text-slate-500' : 'text-slate-700')}><div className="flex items-center gap-1"><span className={'inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm ' + (date === today ? 'bg-[#3e712c] font-bold text-white' : '')} aria-label={`${displayWeekday(date)} ${displayDate(date)}${date === today ? ', hoy' : ''}`}>{Number(date.slice(8))}</span>{holidayMap.has(date) && <span title={holidayMap.get(date)} className="truncate text-[10px] font-medium text-amber-800">{holidayMap.get(date)}</span>}
+              {!!byDay.get(date)?.length && <button type="button" onClick={() => setSelectedDay(date)}
+                aria-label={'Ver más del ' + displayDate(date)}
+                className="relative z-10 ml-auto shrink-0 rounded-md px-1.5 py-1.5 text-xs font-semibold text-[#345d27] hover:bg-green-100 focus-visible:ring-2 focus-visible:ring-green-800">
+                Ver más <span className="tabular-nums">({byDay.get(date)?.length})</span>
+              </button>}
+            </div></div>)}</div>
             <div className="relative grid grid-cols-7 gap-x-1 px-1 pb-2 pt-10" style={{ gridTemplateRows: `repeat(${Math.max(1, week.lanes)}, 28px)` }}>{week.bars.map(bar => <button key={bar.event.id} type="button" onClick={() => setSelected(bar.event)} title={label(bar.event)} aria-label={`${label(bar.event)}, del ${displayDate(bar.event.start)} al ${displayDate(bar.event.end)}`} className={'flex min-w-0 items-center gap-1 self-start overflow-hidden rounded border-l-4 px-2 py-1 text-left text-xs font-medium hover:brightness-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-slate-900 ' + PLANNING_TYPES[bar.event.category].color + (bar.event.pending ? ' border border-dashed' : '')} style={{ gridColumn: `${bar.column + 1} / span ${bar.span}`, gridRow: bar.lane + 1 }}>{bar.continuesBefore && <span aria-hidden="true">‹</span>}{bar.event.pending && <Clock3 aria-hidden="true" className="h-3 w-3 shrink-0" />}<span className="truncate">{label(bar.event)}</span>{bar.continuesAfter && <span aria-hidden="true" className="ml-auto">›</span>}</button>)}</div>
           </section>)}
         </div>
@@ -47,6 +60,32 @@ export function PlanningCalendar({ calendar, today, people, events, holidays }: 
       {!monthEvents.length && <p role="status" className="rounded-lg bg-white p-4 text-center text-sm text-slate-500">No hay vacaciones, permisos o ausencias en este mes con los filtros seleccionados.</p>}
     </> : <section aria-label="Agenda de planeación" className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{monthEvents.map(event => <button type="button" key={event.id} onClick={() => setSelected(event)} className={'min-w-0 rounded-xl border-l-4 p-4 text-left ' + PLANNING_TYPES[event.category].color + (event.pending ? ' border border-dashed' : '')}><span className="block break-words font-semibold">{event.name}</span><span className="mt-1 block text-sm">{event.label} {event.pending ? '· Pendiente' : ''}</span><span className="mt-2 block text-xs">{displayDate(event.start)} — {displayDate(event.end)}{event.time ? ' · ' + event.time : ''}</span></button>)}{!monthEvents.length && <p className="rounded-xl bg-white p-6 text-sm text-slate-500">No hay eventos con estos filtros.</p>}</section>}
     <p className="text-xs leading-relaxed text-slate-500">Las vacaciones terminan el día anterior al regreso. Las solicitudes firmadas por el jefe se muestran como autorizadas aunque RH esté pendiente. Los permisos de llegada o salida cubren únicamente su horario.</p>
-    <Dialog open={!!selected} onOpenChange={open => { if (!open) setSelected(null) }}><DialogContent className="max-h-[90dvh] w-[calc(100vw_-_24px)] overflow-y-auto rounded-xl"><DialogHeader><DialogTitle className="break-words pr-5">{selected?.name}</DialogTitle><DialogDescription>Empleado #{selected?.employeeNumber} · Planeación del equipo</DialogDescription></DialogHeader>{selected && <div className="space-y-4"><span className={'inline-block rounded-lg border-l-4 px-3 py-2 text-sm font-semibold ' + PLANNING_TYPES[selected.category].color}>{selected.label}</span><dl className="grid grid-cols-2 gap-4 text-sm"><div><dt className="text-xs text-slate-500">Desde</dt><dd className="mt-1 font-medium">{displayDate(selected.start)}</dd></div><div><dt className="text-xs text-slate-500">Hasta</dt><dd className="mt-1 font-medium">{displayDate(selected.end)}</dd></div>{selected.returnDate && <div><dt className="text-xs text-slate-500">Regreso a labores</dt><dd className="mt-1 font-medium">{displayDate(selected.returnDate)}</dd></div>}{selected.time && <div><dt className="text-xs text-slate-500">Horario del permiso</dt><dd className="mt-1 font-medium">{selected.time}</dd></div>}</dl><p className="rounded-lg bg-slate-50 p-3 text-sm">{selected.status}</p>{selected.pending && <Button asChild className="bg-[#3e712c] text-white hover:bg-[#315a23]"><Link href="/?view=approvals">Ir a aprobaciones</Link></Button>}</div>}</DialogContent></Dialog>
+    <Dialog open={!!selectedDay && !selected} onOpenChange={open => { if (!open) setSelectedDay(null) }}>
+      <DialogContent className="max-h-[90dvh] w-[calc(100vw_-_24px)] overflow-y-auto rounded-xl p-4 sm:p-6">
+        <DialogHeader>
+          <DialogTitle className="pr-6">{selectedDay && displayWeekday(selectedDay) + ' ' + displayDate(selectedDay)}</DialogTitle>
+          <DialogDescription>Ausencias del equipo. Las pendientes de tu firma aparecen primero.</DialogDescription>
+        </DialogHeader>
+        <ul className="min-w-0 space-y-3">
+          {selectedDay && byDay.get(selectedDay)?.map(event => <li key={event.id} className="min-w-0 rounded-xl border border-slate-200 p-3">
+            <p className="break-words text-sm font-semibold">{event.name}</p>
+            <span className={'mt-2 inline-block rounded-md border-l-4 px-2 py-1 text-xs ' + PLANNING_TYPES[event.category].color}>{event.label}{event.time && ' · ' + event.time}</span>
+            <p className="mt-2 text-xs text-slate-600">{event.status}</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Button type="button" size="sm" variant="outline" onClick={() => setSelected(event)}>Ver detalle</Button>
+              {event.pending && event.requestId && <Button asChild size="sm" className="bg-[#3e712c] text-white hover:bg-[#315a23]">
+                <Link href={reviewHref(event.requestId)}>Revisar y aprobar</Link>
+              </Button>}
+            </div>
+          </li>)}
+        </ul>
+      </DialogContent>
+    </Dialog>
+    <Dialog open={!!selected} onOpenChange={open => { if (!open) setSelected(null) }}><DialogContent className="max-h-[90dvh] w-[calc(100vw_-_24px)] overflow-y-auto rounded-xl"><DialogHeader><DialogTitle className="break-words pr-5">{selected?.name}</DialogTitle><DialogDescription>Empleado #{selected?.employeeNumber} · Planeación del equipo</DialogDescription></DialogHeader>{selected && <div className="space-y-4"><span className={'inline-block rounded-lg border-l-4 px-3 py-2 text-sm font-semibold ' + PLANNING_TYPES[selected.category].color}>{selected.label}</span><dl className="grid grid-cols-2 gap-4 text-sm"><div><dt className="text-xs text-slate-500">Desde</dt><dd className="mt-1 font-medium">{displayDate(selected.start)}</dd></div><div><dt className="text-xs text-slate-500">Hasta</dt><dd className="mt-1 font-medium">{displayDate(selected.end)}</dd></div>{selected.returnDate && <div><dt className="text-xs text-slate-500">Regreso a labores</dt><dd className="mt-1 font-medium">{displayDate(selected.returnDate)}</dd></div>}{selected.time && <div><dt className="text-xs text-slate-500">Horario del permiso</dt><dd className="mt-1 font-medium">{selected.time}</dd></div>}</dl><p className="rounded-lg bg-slate-50 p-3 text-sm">{selected.status}</p><div className="flex flex-wrap gap-2">
+      {selectedDay && <Button type="button" variant="outline" onClick={() => setSelected(null)}>Volver al día</Button>}
+      {selected.pending && selected.requestId && <Button asChild className="bg-[#3e712c] text-white hover:bg-[#315a23]">
+        <Link href={reviewHref(selected.requestId)}>Revisar y aprobar</Link>
+      </Button>}
+    </div></div>}</DialogContent></Dialog>
   </div>
 }

@@ -25,7 +25,7 @@ export async function getPlanningData(requestedMonth?: string) {
     const person = byId.get(request.userId)!
     const start = dateKey(request.startDate), end = request.type === 'VACATION' && request.returnDate ? addDateDays(dateKey(request.returnDate), -1) : dateKey(request.endDate || request.startDate)
     if (end < start || end < calendar.start || start > calendar.end) continue
-    events.push({ id: 'request-' + request.id, userId: person.id, name: person.name, employeeNumber: person.employeeNumber,
+    events.push({ id: 'request-' + request.id, requestId: request.id, userId: person.id, name: person.name, employeeNumber: person.employeeNumber,
       category: request.type === 'VACATION' ? 'VACATION' : request.type === 'PERMIT_HOME_OFFICE' ? 'HOME_OFFICE' : 'PERMIT',
       label: labels[request.type] || 'Permiso', start, end, pending: request.status === 'PENDING_BOSS',
       status: request.status === 'PENDING_BOSS' ? 'Pendiente de aprobación del jefe' : request.status === 'CANCELLATION_REQUESTED' ? 'Cancelación solicitada · continúa vigente' : request.status === 'PENDING_HR' ? 'Aprobada por el jefe · RH pendiente' : 'Aprobada',

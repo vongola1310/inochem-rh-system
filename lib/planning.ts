@@ -10,7 +10,7 @@ export const PLANNING_TYPES = {
 export type PlanningEvent = {
   id: string; userId: string; name: string; employeeNumber: string
   category: keyof typeof PLANNING_TYPES; label: string; start: string; end: string
-  pending: boolean; status: string; returnDate?: string; time?: string | null
+  pending: boolean; requestId?: string; status: string; returnDate?: string; time?: string | null
 }
 
 export function planningMonth(value?: string, today = todayInMexico()) {

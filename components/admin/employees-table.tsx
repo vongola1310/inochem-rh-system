@@ -11,9 +11,8 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Users, Calendar, Briefcase, User, Search, Filter, X, TrendingUp, CheckCircle2 } from 'lucide-react'
+import { Users, Search, Filter, X, ArrowUpRight } from 'lucide-react'
 import { differenceInMonths } from 'date-fns'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 
 // Tipo de datos que recibimos
 type EmployeeData = {
@@ -79,279 +78,43 @@ export function EmployeesTable({ initialData }: { initialData: any[] }) {
     return `${years}a ${remainingMonths}m`
   }
 
-  return (
-    <div className="flex flex-col h-[calc(100vh-300px)] min-h-[600px]">
-      
-      {/* HEADER CON ESTADÍSTICAS */}
-      <div className="bg-white rounded-t-xl border-x border-t border-slate-200 p-4">
-        <div className="flex items-center justify-between mb-4">
-          <div>
-            <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-              <Users className="h-5 w-5 text-[#73C056]"/> Directorio de Personal
-            </h2>
-            <p className="text-sm text-slate-500">Lista completa de empleados</p>
-          </div>
-          
-          {/* Mini Stats */}
-          <div className="flex gap-2">
-            <div className="flex items-center gap-2 px-3 py-2 bg-green-50 border border-green-200 rounded-lg">
-              <CheckCircle2 className="h-4 w-4 text-green-600"/>
-              <div className="flex flex-col leading-none">
-                <span className="text-[10px] text-green-600 font-bold uppercase">Mostrando</span>
-                <span className="text-sm font-bold text-green-900">{filteredEmployees.length}</span>
-              </div>
-            </div>
-            <div className="flex items-center gap-2 px-3 py-2 bg-blue-50 border border-blue-200 rounded-lg">
-              <TrendingUp className="h-4 w-4 text-blue-600"/>
-              <div className="flex flex-col leading-none">
-                <span className="text-[10px] text-blue-600 font-bold uppercase">Total</span>
-                <span className="text-sm font-bold text-blue-900">{data.length}</span>
-              </div>
-            </div>
-          </div>
-        </div>
+  const roleLabels: Record<string, string> = { ALL: 'Todos los empleados', BOSS: 'Jefes / Gerentes', HR: 'Recursos Humanos', ADMIN: 'Administradores IT' }
+  const availableDays = (emp: EmployeeData) => (emp.balance?.totalDays || 0) - (emp.balance?.usedDays || 0) - (emp.balance?.pendingDays || 0)
+  const identity = (emp: EmployeeData) => <div className="flex min-w-0 items-center gap-3">
+    <Avatar className="h-10 w-10 shrink-0 rounded-xl"><AvatarFallback className={'rounded-xl text-xs font-semibold ' + (emp.isBlacklisted ? 'bg-slate-200 text-slate-600' : 'bg-[#edf4e9] text-[#345d27]')}>{emp.name.split(' ').map(w => w.charAt(0)).slice(0, 2).join('').toUpperCase()}</AvatarFallback></Avatar>
+    <div className="min-w-0"><p className="break-words text-sm font-semibold leading-snug text-slate-900">{emp.name}</p><div className="mt-1 flex flex-wrap items-center gap-1.5"><span className="font-mono text-xs text-slate-500">#{emp.employeeNumber}</span>{emp.role !== 'EMPLOYEE' && <Badge variant="secondary" className="border-0 bg-blue-50 px-1.5 text-[10px] font-medium text-blue-800">{emp.role === 'HR' ? 'RH' : 'Admin'}</Badge>}{emp.isBlacklisted && <Badge className="border-0 bg-slate-700 px-1.5 text-[10px] text-white">Lista negra</Badge>}</div></div>
+  </div>
+  const balance = (emp: EmployeeData) => <span className={'inline-flex items-baseline gap-1 rounded-lg px-2.5 py-1.5 ' + (availableDays(emp) < 0 ? 'bg-red-50 text-red-700' : availableDays(emp) < 5 ? 'bg-amber-50 text-amber-800' : 'bg-green-50 text-green-800')}><strong className="text-base font-semibold">{availableDays(emp)}</strong><span className="text-xs">días</span></span>
+  const actions = (emp: EmployeeData) => <div className="flex flex-wrap items-center gap-2 lg:flex-col lg:items-stretch">
+    <Button asChild size="sm" variant="outline" className="gap-2 border-[#cbdcc3] bg-[#f5f9f2] text-[#345d27] hover:bg-[#e7efdf]"><Link href={`/admin/employees/${emp.id}`}>Ver perfil<ArrowUpRight className="h-3.5 w-3.5" /></Link></Button>
+    <EmployeeBlacklistButton employee={emp} />
+  </div>
+  const hasFilters = roleFilter !== 'ALL' || !!searchTerm || statusFilter !== 'active'
 
-        {/* BARRA DE BÚSQUEDA Y FILTROS */}
-        <div className="flex flex-col sm:flex-row gap-3">
-          
-          {/* Buscador */}
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-            <Input 
-              placeholder="Buscar por nombre, puesto o número..." 
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-9 pr-9 bg-white border-slate-300 focus:border-[#73C056] focus:ring-[#73C056] h-10"
-            />
-            {searchTerm && (
-              <button 
-                onClick={() => setSearchTerm("")}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            )}
-          </div>
-
-          <label className="text-xs text-slate-600">Estado<select aria-label="Estado del colaborador" value={statusFilter} onChange={e => setStatusFilter(e.target.value)} className="block h-10 rounded-md border border-slate-300 bg-white px-3 text-sm"><option value="active">Activos</option><option value="blacklisted">Lista negra</option><option value="all">Todos</option></select></label>
-          {/* Filtro por Rol */}
-          <div className="w-full sm:w-[220px]">
-            <Select value={roleFilter} onValueChange={setRoleFilter}>
-              <SelectTrigger className="bg-white border-slate-300 h-10">
-                <div className="flex items-center gap-2 text-slate-700">
-                  <Filter className="h-4 w-4" />
-                  <SelectValue placeholder="Filtrar por..." />
-                </div>
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="ALL">📋 Todos los empleados</SelectItem>
-                <SelectItem value="BOSS">👔 Solo Jefes / Gerentes</SelectItem>
-                <SelectItem value="HR">💼 Recursos Humanos</SelectItem>
-                <SelectItem value="ADMIN">⚙️ Administradores IT</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
-
-        {/* Indicador de Filtro Activo */}
-        {(roleFilter !== "ALL" || searchTerm) && (
-          <div className="mt-3 flex items-center gap-2 text-sm">
-            <span className="text-slate-600">Filtros activos:</span>
-            {roleFilter !== "ALL" && (
-              <Badge variant="secondary" className="bg-blue-100 text-blue-700 border-blue-200">
-                {roleFilter === "BOSS" ? "Jefes" : roleFilter}
-              </Badge>
-            )}
-            {searchTerm && (
-              <Badge variant="secondary" className="bg-purple-100 text-purple-700 border-purple-200">
-                Búsqueda: "{searchTerm}"
-              </Badge>
-            )}
-            <Button 
-              variant="ghost" 
-              size="sm" 
-              onClick={() => {
-                setSearchTerm("")
-                setRoleFilter("ALL")
-              }}
-              className="h-6 px-2 text-xs text-slate-500 hover:text-red-600"
-            >
-              Limpiar todo <X className="h-3 w-3 ml-1"/>
-            </Button>
-          </div>
-        )}
+  return <section aria-labelledby="employee-directory-title" className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+    <div className="border-b border-slate-200 p-4 sm:p-6">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <div><h2 id="employee-directory-title" className="flex items-center gap-2 text-lg font-semibold text-slate-900"><Users className="h-5 w-5 text-[#527346]" />Directorio de personal</h2><p className="mt-1 text-sm text-slate-500">Encuentra a un colaborador y consulta su perfil.</p></div>
+        <span aria-live="polite" className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-600">{filteredEmployees.length} de {data.length} colaboradores</span>
       </div>
-
-      {/* TABLA CON SCROLL INDEPENDIENTE */}
-      <div className="flex-1 overflow-auto bg-white border-x border-slate-200">
-        <Table>
-          <TableHeader className="sticky top-0 bg-slate-50 z-10 shadow-sm">
-            <TableRow className="hover:bg-slate-50">
-              <TableHead className="font-bold text-slate-700 pl-6 w-[280px]">
-                <div className="flex items-center gap-2">
-                  <User className="h-4 w-4"/> Empleado
-                </div>
-              </TableHead>
-              <TableHead className="font-bold text-slate-700 w-[200px]">
-                <div className="flex items-center gap-2">
-                  <Briefcase className="h-4 w-4"/> Puesto
-                </div>
-              </TableHead>
-              <TableHead className="font-bold text-slate-700 w-[180px]">
-                Reporta A
-              </TableHead>
-              <TableHead className="text-center font-bold text-slate-700 w-[120px]">
-                <div className="flex items-center justify-center gap-2">
-                  <Calendar className="h-4 w-4"/> Antigüedad
-                </div>
-              </TableHead>
-              <TableHead className="text-center font-bold text-slate-700 w-[100px]">
-                Disponibles
-              </TableHead>
-              <TableHead className="text-right font-bold text-slate-700 pr-6 w-[120px]">
-                Acción
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          
-          <TableBody>
-            {filteredEmployees.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={6} className="text-center h-60">
-                  <div className="flex flex-col items-center justify-center gap-3 text-slate-400">
-                    <div className="h-16 w-16 rounded-full bg-slate-100 flex items-center justify-center">
-                      <Search className="h-8 w-8 text-slate-300" />
-                    </div>
-                    <div>
-                      <p className="font-medium text-slate-600">
-                        {searchTerm ? `No se encontraron resultados para "${searchTerm}"` : "No hay empleados"}
-                      </p>
-                      <p className="text-sm">Intenta ajustar los filtros de búsqueda</p>
-                    </div>
-                  </div>
-                </TableCell>
-              </TableRow>
-            ) : (
-              filteredEmployees.map((emp) => {
-                const total = emp.balance?.totalDays || 0
-                const used = emp.balance?.usedDays || 0
-                const pending = emp.balance?.pendingDays || 0
-                const available = total - used - pending
-                
-                const initials = emp.name.split(' ').map(w => w.charAt(0)).slice(0, 2).join('').toUpperCase()
-                const seniority = calculateSeniority(emp.entryDate)
-                
-                return (
-                  <TableRow 
-                    key={emp.id} 
-                    className="group hover:bg-[#73C056]/5 transition-colors border-b border-slate-100"
-                  >
-                    {/* Empleado */}
-                    <TableCell className="pl-6 py-3">
-                      <div className="flex items-center gap-3">
-                        <Avatar className="h-10 w-10 border-2 border-slate-100">
-                          <AvatarFallback className="bg-[#73C056] text-white text-xs font-bold group-hover:bg-[#5da043] transition-colors">
-                            {initials}
-                          </AvatarFallback>
-                        </Avatar>
-                        <div>
-                          <p className="font-bold text-sm text-slate-900">{emp.name}</p>{emp.isBlacklisted && <Badge className="bg-slate-800 text-white">Lista negra</Badge>}
-                          <div className="flex items-center gap-2 mt-0.5">
-                            <span className="text-xs text-slate-500 font-mono">#{emp.employeeNumber}</span>
-                            {emp.role === 'HR' && (
-                              <Badge className="h-4 px-1.5 text-[9px] bg-purple-100 text-purple-700 border-purple-200 hover:bg-purple-100">
-                                RH
-                              </Badge>
-                            )}
-                            {emp.role === 'ADMIN' && (
-                              <Badge className="h-4 px-1.5 text-[9px] bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-100">
-                                Admin
-                              </Badge>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                    </TableCell>
-
-                    {/* Puesto */}
-                    <TableCell>
-                      <span className="text-sm text-slate-700 font-medium block truncate max-w-[180px]" title={emp.jobTitle || ''}>
-                        {emp.jobTitle || '—'}
-                      </span>
-                    </TableCell>
-
-                    {/* Reporta A */}
-                    <TableCell>
-                      {emp.boss ? (
-                        <div className="flex items-center gap-1.5 text-xs text-slate-600">
-                          <div className="h-1.5 w-1.5 rounded-full bg-blue-400"/>
-                          <span className="font-medium truncate max-w-[140px]" title={emp.boss.name}>
-                            {emp.boss.name}
-                          </span>
-                        </div>
-                      ) : (
-                        <Badge variant="outline" className="text-slate-400 font-normal border-slate-200 bg-slate-50 text-xs">
-                          Dirección
-                        </Badge>
-                      )}
-                    </TableCell>
-
-                    {/* Antigüedad */}
-                    <TableCell className="text-center">
-                      <Badge 
-                        variant="secondary" 
-                        className="font-mono text-xs bg-slate-100 text-slate-700 hover:bg-slate-100 border border-slate-200"
-                      >
-                        {seniority}
-                      </Badge>
-                    </TableCell>
-
-                    {/* Días Disponibles */}
-                    <TableCell className="text-center">
-                      <div className="flex flex-col items-center gap-0.5">
-                        <span className={`font-bold text-base ${
-                          available < 0 ? 'text-red-600' : 
-                          available < 5 ? 'text-amber-600' : 
-                          'text-green-600'
-                        }`}>
-                          {available}
-                        </span>
-                        <span className="text-[10px] text-slate-400 font-medium">días</span>
-                      </div>
-                    </TableCell>
-
-                    {/* Acción */}
-                    <TableCell className="text-right pr-6">
-                      <EmployeeBlacklistButton employee={emp} />
-                      <Link href={`/admin/employees/${emp.id}`}>
-                        <Button 
-                          variant="ghost" 
-                          size="sm" 
-                          className="h-8 px-3 text-slate-600 hover:text-[#73C056] hover:bg-[#73C056]/10 font-medium text-xs transition-all"
-                        >
-                          Ver perfil
-                        </Button>
-                      </Link>
-                    </TableCell>
-                  </TableRow>
-                )
-              })
-            )}
-          </TableBody>
-        </Table>
+      <div className="grid items-end gap-3 md:grid-cols-[minmax(0,1fr)_160px_230px]">
+        <label className="min-w-0 space-y-1.5"><span className="text-xs font-medium text-slate-600">Buscar colaborador</span><div className="relative"><Search aria-hidden="true" className="absolute left-3 top-3.5 h-4 w-4 text-slate-400" /><Input aria-label="Buscar colaborador" placeholder="Nombre, puesto o número de empleado" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} className="h-11 rounded-lg border-slate-200 bg-slate-50 pl-9 pr-10 focus-visible:ring-[#527346]" />{searchTerm && <button type="button" aria-label="Borrar búsqueda" onClick={() => setSearchTerm('')} className="absolute right-0 top-0 flex h-11 w-10 items-center justify-center rounded-lg text-slate-500 hover:text-slate-900"><X className="h-4 w-4" /></button>}</div></label>
+        <label className="min-w-0 space-y-1.5"><span className="text-xs font-medium text-slate-600">Estado</span><select aria-label="Estado del colaborador" value={statusFilter} onChange={e => setStatusFilter(e.target.value)} className="block h-11 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm focus-visible:outline-[#527346]"><option value="active">Activos</option><option value="blacklisted">Lista negra</option><option value="all">Todos</option></select></label>
+        <div className="min-w-0 space-y-1.5"><p id="employee-role-label" className="text-xs font-medium text-slate-600">Rol del colaborador</p><Select value={roleFilter} onValueChange={setRoleFilter}><SelectTrigger aria-labelledby="employee-role-label" className="h-11 w-full rounded-lg border-slate-200 bg-slate-50 data-[size=default]:h-11"><span className="flex min-w-0 items-center gap-2 text-slate-700"><Filter className="h-4 w-4 shrink-0" /><SelectValue /></span></SelectTrigger><SelectContent>{Object.entries(roleLabels).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}</SelectContent></Select></div>
       </div>
-
-      {/* FOOTER DE LA TABLA */}
-      <div className="bg-slate-50 border-x border-b border-slate-200 rounded-b-xl p-3 flex justify-between items-center text-xs text-slate-600">
-        <span className="font-medium">
-          Mostrando <span className="text-[#73C056] font-bold">{filteredEmployees.length}</span> de {data.length} empleados
-        </span>
-        {roleFilter !== "ALL" && (
-          <span className="bg-blue-50 text-blue-700 px-2 py-1 rounded-full font-medium border border-blue-200">
-            Filtro: {roleFilter === "BOSS" ? "Jefes" : roleFilter}
-          </span>
-        )}
-      </div>
+      {hasFilters && <div className="mt-3 flex flex-wrap items-center gap-2 text-xs"><span className="text-slate-500">Filtros activos:</span>{statusFilter !== 'active' && <Badge variant="secondary">{statusFilter === 'all' ? 'Todos los estados' : 'Lista negra'}</Badge>}{roleFilter !== 'ALL' && <Badge variant="secondary">{roleLabels[roleFilter]}</Badge>}{searchTerm && <span className="max-w-full break-words rounded-md bg-green-50 px-2 py-1 text-green-800">Búsqueda: {searchTerm}</span>}<Button type="button" variant="ghost" size="sm" onClick={() => { setSearchTerm(''); setRoleFilter('ALL'); setStatusFilter('active') }} className="h-8 gap-1 px-2 text-xs text-slate-600 hover:text-red-700">Limpiar todo<X className="h-3 w-3" /></Button></div>}
     </div>
-  )
+    {!filteredEmployees.length ? <div role="status" className="flex flex-col items-center gap-3 px-5 py-14 text-center"><span className="rounded-2xl bg-slate-100 p-4"><Search className="h-7 w-7 text-slate-400" /></span><p className="max-w-full break-words font-medium text-slate-700">{searchTerm ? `No se encontraron resultados para “${searchTerm}”` : 'No hay empleados con estos filtros'}</p><p className="text-sm text-slate-500">Intenta ajustar los filtros de búsqueda.</p></div> : <>
+      <div className="hidden lg:block"><Table className="min-w-[980px]">
+        <TableHeader className="bg-slate-50"><TableRow className="hover:bg-slate-50">
+          <TableHead className="w-[28%] py-4 pl-6 text-xs font-semibold text-slate-500">COLABORADOR</TableHead><TableHead className="w-[19%] text-xs font-semibold text-slate-500">PUESTO</TableHead><TableHead className="w-[18%] text-xs font-semibold text-slate-500">REPORTA A</TableHead><TableHead className="text-center text-xs font-semibold text-slate-500">ANTIGÜEDAD</TableHead><TableHead className="text-center text-xs font-semibold text-slate-500">DISPONIBLES</TableHead><TableHead className="pr-6 text-center text-xs font-semibold text-slate-500">ACCIONES</TableHead>
+        </TableRow></TableHeader>
+        <TableBody>{filteredEmployees.map(emp => <TableRow key={emp.id} className="border-slate-100 transition-colors hover:bg-[#f7faf5]">
+          <TableCell className="py-5 pl-6">{identity(emp)}</TableCell><TableCell className="text-sm leading-relaxed text-slate-600">{emp.jobTitle || '—'}</TableCell><TableCell className="text-sm leading-relaxed text-slate-600">{emp.boss?.name || <span className="text-slate-400">Dirección</span>}</TableCell><TableCell className="text-center font-mono text-xs text-slate-600">{calculateSeniority(emp.entryDate)}</TableCell><TableCell className="text-center">{balance(emp)}</TableCell><TableCell className="pr-6">{actions(emp)}</TableCell>
+        </TableRow>)}</TableBody>
+      </Table></div>
+      <ul className="grid gap-3 bg-slate-50/70 p-3 sm:grid-cols-2 sm:p-4 lg:hidden">{filteredEmployees.map(emp => <li key={emp.id} className="min-w-0 rounded-xl border border-slate-200 bg-white p-4">{identity(emp)}<p className="mt-3 break-words text-sm text-slate-600">{emp.jobTitle || 'Sin puesto'}</p><dl className="mt-4 grid grid-cols-2 gap-3 border-t border-slate-100 pt-3 text-xs"><div className="col-span-2"><dt className="text-slate-400">Reporta a</dt><dd className="mt-1 break-words text-slate-700">{emp.boss?.name || 'Dirección'}</dd></div><div><dt className="text-slate-400">Antigüedad</dt><dd className="mt-2 font-medium text-slate-700">{calculateSeniority(emp.entryDate)}</dd></div><div><dt className="mb-1 text-slate-400">Disponibles</dt><dd>{balance(emp)}</dd></div></dl><div className="mt-4 border-t border-slate-100 pt-3">{actions(emp)}</div></li>)}</ul>
+    </>}
+    <div className="border-t border-slate-100 bg-slate-50/70 px-4 py-3 text-xs text-slate-500 sm:px-6">Mostrando <strong className="font-semibold text-slate-700">{filteredEmployees.length}</strong> de {data.length} empleados</div>
+  </section>
 }

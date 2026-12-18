@@ -143,7 +143,7 @@ export default async function Home({ searchParams }: {
             </Link>
           )}
           {view === 'new' && <NewRequestPanel userId={user.id} userBirthDate={user.birthDate} holidays={holidaysRaw.map(holiday => ({ name: holiday.name, date: holiday.date.toISOString() }))} bossName={user.boss?.name} />}
-          {view === 'approvals' && <PendingApprovals managerId={user.id} totalRequests={pendingApprovalsCount} requestedPage={searchParams.approvalsPage} />}
+          {view === 'approvals' && <PendingApprovals managerId={user.id} totalRequests={pendingApprovalsCount} searchParams={searchParams} />}
           {showOverview && (
             <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_296px]">
               <section id="my-requests" aria-label="Gestionar mis solicitudes" className="min-w-0 scroll-mt-24"><RequestHistory userId={user.id} searchParams={searchParams} /></section>

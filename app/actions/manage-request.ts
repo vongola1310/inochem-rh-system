@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { transitionRequest } from '@/lib/request-transition'
+import { reviewReturn } from '@/lib/approval-filters'
 import { auth } from '@/auth'
 import { dateKey, todayInMexico } from '@/lib/attendance/dates'
 
@@ -34,5 +35,7 @@ export async function processRequest(formData: FormData) {
   revalidatePath('/admin')
   revalidatePath('/team/history')
   revalidatePath(`/dashboard/requests/${requestId}`)
-  redirect('/')
+  revalidatePath('/planning')
+  revalidatePath('/profile')
+  redirect(reviewReturn(formData.get('returnTo')))
 }

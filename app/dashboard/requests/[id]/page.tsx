@@ -34,6 +34,7 @@ import {
 import { DownloadButton } from "@/components/pdf/download-button";
 import Link from "next/link";
 
+import { reviewReturn } from "@/lib/approval-filters";
 import { RejectForm } from "@/components/reject-form";
 
 
@@ -78,11 +79,14 @@ function calculateDaysBreakdown(
 
 // Params sin Promise (Next.js 14)
 export default async function RequestDetailPage({
-  params,
+  params, searchParams,
 }: {
   params: { id: string };
+  searchParams?: { returnTo?: string | string[] };
 }) {
   const { id } = params;
+  const returnTo = reviewReturn(searchParams?.returnTo);
+  const backLabel = returnTo.startsWith('/planning') ? 'Volver a Planeación' : returnTo === '/' ? 'Volver al panel' : 'Volver a Aprobaciones';
 
   const actor = await attendanceActor().catch(() => null);
   if (!actor) return notFound();
@@ -235,14 +239,14 @@ export default async function RequestDetailPage({
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-slate-100 to-slate-50 p-4 sm:p-6 lg:p-8">
       <div className="max-w-4xl mx-auto">
         <div className="mb-6">
-          <Link href="/">
-            <Button
-              variant="ghost"
-              className="text-slate-600 hover:text-[#73C056] hover:bg-[#73C056]/5 transition-all -ml-2"
-            >
-              <ArrowLeft className="h-4 w-4 mr-2" /> Volver al Panel
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <Button variant="ghost" asChild className="-ml-2 text-slate-600">
+              <Link href={returnTo}><ArrowLeft className="mr-2 h-4 w-4" />{backLabel}</Link>
             </Button>
-          </Link>
+            {showApprovalButtons && currentStatus === 'PENDING_BOSS' && (
+              <a href="#decision" className="rounded-lg border border-green-200 bg-white px-4 py-2 text-sm font-semibold text-green-800">Ir a aprobar o rechazar</a>
+            )}
+          </div>
         </div>
 
         <div className="bg-white rounded-2xl shadow-lg border border-slate-200 overflow-hidden">
@@ -508,7 +512,7 @@ export default async function RequestDetailPage({
             {/* 2. ACCIONES DE APROBACIÓN (SOLO SI TE TOCA) */}
 
             {showApprovalButtons && (
-              <div className="flex flex-col gap-3 w-full animate-in slide-in-from-bottom-2">
+              <div id="decision" className="flex w-full scroll-mt-6 flex-col gap-3">
                 <form action={currentStatus === "PENDING_HR" ? async (formData) => {
                   "use server";
                   const result = await approveRequestByHR(formData.get('requestId') as string);
@@ -516,6 +520,7 @@ export default async function RequestDetailPage({
                 } : processRequest} className="w-full">
                   <input type="hidden" name="requestId" value={request.id} />
                   <input type="hidden" name="action" value="APPROVE" />
+                  <input type="hidden" name="returnTo" value={returnTo} />
                   <Button
                     className="w-full bg-[#73C056] hover:bg-[#62a847] text-white h-12 shadow-md font-bold rounded-xl transition-all hover:shadow-lg hover:-translate-y-0.5"
                     type="submit"
@@ -524,7 +529,7 @@ export default async function RequestDetailPage({
                     {currentStatus === "PENDING_HR" ? 'Registrar visto bueno de RH' : 'Autorizar y firmar'}
                   </Button>
                 </form>
-                <RejectForm requestId={request.id} />
+                <RejectForm requestId={request.id} returnTo={returnTo} />
               </div>
             )}
             {/* 3. APROBACIÓN DE CANCELACIÓN (SOLO SI TE TOCA) - CORREGIDO */}

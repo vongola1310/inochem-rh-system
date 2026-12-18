@@ -97,7 +97,7 @@ export function RegisterEmployeeForm({ possibleBosses }: { possibleBosses: Simpl
     <form ref={formRef} action={handleSubmit} className="space-y-6">
       <div className="flex items-center gap-3 pb-4 border-b border-slate-200">
         <div className="h-10 w-10 rounded-lg bg-[#73C056]/10 flex items-center justify-center">
-          <UserPlus className="h-5 w-5 text-[#73C056]" />
+          <UserPlus className="h-5 w-5 text-[#3e712c]" />
         </div>
         <div>
           <h3 className="font-semibold text-lg text-slate-900">Alta de Nuevo Empleado</h3>
@@ -109,39 +109,39 @@ export function RegisterEmployeeForm({ possibleBosses }: { possibleBosses: Simpl
         {/* Número de Empleado */}
         <div className="space-y-2">
           <Label className="text-slate-700 font-medium flex items-center gap-1.5">
-            <Hash className="h-3.5 w-3.5 text-[#73C056]" /> Número de Empleado <span className="text-red-500">*</span>
+            <Hash className="h-3.5 w-3.5 text-[#3e712c]" /> Número de Empleado <span className="text-red-500">*</span>
           </Label>
-          <Input name="employeeNumber" placeholder="Ej: 1045" required className="border-slate-300 focus:border-[#73C056]" />
+          <Input name="employeeNumber" placeholder="Ej: 1045" required className="h-11 rounded-lg border-slate-200 bg-slate-50 focus:border-[#3e712c]" />
         </div>
 
         {/* Nombre */}
         <div className="space-y-2">
           <Label className="text-slate-700 font-medium flex items-center gap-1.5">
-            <Users className="h-3.5 w-3.5 text-[#73C056]" /> Nombre Completo <span className="text-red-500">*</span>
+            <Users className="h-3.5 w-3.5 text-[#3e712c]" /> Nombre Completo <span className="text-red-500">*</span>
           </Label>
-          <Input name="name" placeholder="Ej: Ana López García" required className="border-slate-300 focus:border-[#73C056]" />
+          <Input name="name" placeholder="Ej: Ana López García" required className="h-11 rounded-lg border-slate-200 bg-slate-50 focus:border-[#3e712c]" />
         </div>
 
         {/* Email */}
         <div className="space-y-2">
           <Label className="text-slate-700 font-medium flex items-center gap-1.5">
-            <Mail className="h-3.5 w-3.5 text-[#73C056]" /> Correo Corporativo <span className="text-red-500">*</span>
+            <Mail className="h-3.5 w-3.5 text-[#3e712c]" /> Correo Corporativo <span className="text-red-500">*</span>
           </Label>
-          <Input name="email" type="email" placeholder="ana.lopez@empresa.com" required className="border-slate-300 focus:border-[#73C056]" />
+          <Input name="email" type="email" placeholder="ana.lopez@empresa.com" required className="h-11 rounded-lg border-slate-200 bg-slate-50 focus:border-[#3e712c]" />
         </div>
 
         {/* Puesto */}
         <div className="space-y-2">
           <Label className="text-slate-700 font-medium flex items-center gap-1.5">
-            <Briefcase className="h-3.5 w-3.5 text-[#73C056]" /> Puesto <span className="text-red-500">*</span>
+            <Briefcase className="h-3.5 w-3.5 text-[#3e712c]" /> Puesto <span className="text-red-500">*</span>
           </Label>
-          <Input name="jobTitle" placeholder="Ej: Analista de Calidad" required className="border-slate-300 focus:border-[#73C056]" />
+          <Input name="jobTitle" placeholder="Ej: Analista de Calidad" required className="h-11 rounded-lg border-slate-200 bg-slate-50 focus:border-[#3e712c]" />
         </div>
 
         {/* Fecha de Ingreso */}
         <div className="space-y-2">
           <Label className="text-slate-700 font-medium flex items-center gap-1.5">
-            <Calendar className="h-3.5 w-3.5 text-[#73C056]" /> Fecha de Ingreso <span className="text-red-500">*</span>
+            <Calendar className="h-3.5 w-3.5 text-[#3e712c]" /> Fecha de Ingreso <span className="text-red-500">*</span>
           </Label>
           <Input 
             name="entryDate" 
@@ -149,10 +149,10 @@ export function RegisterEmployeeForm({ possibleBosses }: { possibleBosses: Simpl
             required 
             value={entryDate}
             onChange={(e) => { setEntryDate(e.target.value); setIsAutoCalculated(true) }}
-            className="border-slate-300 focus:border-[#73C056]"
+            className="h-11 rounded-lg border-slate-200 bg-slate-50 focus:border-[#3e712c]"
           />
           {entryDate && (
-            <p className="text-xs text-slate-500">📊 Antigüedad: <span className="font-semibold text-[#73C056]">{yearsOfService} años</span></p>
+            <p className="text-xs text-slate-500">📊 Antigüedad: <span className="font-semibold text-[#3e712c]">{yearsOfService} años</span></p>
           )}
         </div>
 
@@ -164,7 +164,7 @@ export function RegisterEmployeeForm({ possibleBosses }: { possibleBosses: Simpl
           <Input 
             name="birthDate" 
             type="date" 
-            className="border-slate-300 focus:border-[#73C056]"
+            className="h-11 rounded-lg border-slate-200 bg-slate-50 focus:border-[#3e712c]"
           />
           <p className="text-xs text-slate-500">Para automatizar permiso de cumpleaños.</p>
         </div>
@@ -182,7 +182,7 @@ export function RegisterEmployeeForm({ possibleBosses }: { possibleBosses: Simpl
               min="0"
               value={days}
               onChange={(e) => { setDays(Number(e.target.value)); setIsAutoCalculated(false) }}
-              className={`font-semibold border-2 ${isAutoCalculated ? 'bg-blue-50 border-blue-300 text-blue-700' : 'bg-amber-50 border-amber-300 text-amber-700'}`}
+              className={`h-11 rounded-lg font-semibold border-2 ${isAutoCalculated ? 'bg-blue-50 border-blue-300 text-blue-700' : 'bg-amber-50 border-amber-300 text-amber-700'}`}
             />
             <span className={`absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium ${isAutoCalculated ? 'text-blue-500' : 'text-amber-500'}`}>días</span>
           </div>
@@ -191,10 +191,10 @@ export function RegisterEmployeeForm({ possibleBosses }: { possibleBosses: Simpl
         {/* Rol */}
         <div className="space-y-2">
           <Label className="text-slate-700 font-medium flex items-center gap-1.5">
-            <Shield className="h-3.5 w-3.5 text-[#73C056]" /> Rol en el Sistema <span className="text-red-500">*</span>
+            <Shield className="h-3.5 w-3.5 text-[#3e712c]" /> Rol en el Sistema <span className="text-red-500">*</span>
           </Label>
           <Select name="role" value={selectedRole} onValueChange={setSelectedRole}>
-            <SelectTrigger className="border-slate-300 focus:border-[#73C056]"><SelectValue /></SelectTrigger>
+            <SelectTrigger className="h-11 w-full data-[size=default]:h-11 rounded-lg border-slate-200 bg-slate-50 focus:border-[#3e712c]"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="EMPLOYEE">👤 Empleado Estándar</SelectItem>
               <SelectItem value="ADMIN">⚙️ Administrador (IT)</SelectItem>
@@ -206,7 +206,7 @@ export function RegisterEmployeeForm({ possibleBosses }: { possibleBosses: Simpl
         {/* ASIGNACIÓN DE JEFE - COMBOBOX CON BUSCADOR */}
         <div className="space-y-2 md:col-span-2">
           <Label className="text-slate-700 font-medium flex items-center gap-1.5">
-            <Users className="h-3.5 w-3.5 text-[#73C056]" /> Jefe Inmediato
+            <Users className="h-3.5 w-3.5 text-[#3e712c]" /> Jefe Inmediato
           </Label>
           
           <input type="hidden" name="bossId" value={selectedBossId} />
@@ -218,17 +218,17 @@ export function RegisterEmployeeForm({ possibleBosses }: { possibleBosses: Simpl
                 variant="outline"
                 role="combobox"
                 aria-expanded={openCombobox}
-                className="w-full justify-between border-slate-300 text-slate-700 font-normal hover:border-[#73C056] hover:bg-white active:scale-[0.99] transition-all"
+                className="h-11 w-full justify-between overflow-hidden rounded-lg border-slate-200 [&>span:first-child]:truncate text-slate-700 font-normal hover:border-[#3e712c] hover:bg-white active:scale-[0.99] transition-all"
               >
-                {selectedBossId
+                <span className="truncate">{selectedBossId
                   ? selectedBossId === "none"
                     ? "-- Sin Jefe (Director) --"
                     : possibleBosses.find((boss) => boss.id === selectedBossId)?.name
-                  : "Buscar empleado por nombre..."}
+                  : "Buscar empleado por nombre..."}</span>
                 <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
               </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-[400px] p-0 shadow-xl border-slate-200" align="start">
+            <PopoverContent className="w-[var(--radix-popover-trigger-width)] max-w-[calc(100vw-32px)] p-0 shadow-xl border-slate-200" align="start">
               <Command>
                 <CommandInput placeholder="Escribe para buscar..." />
                 <CommandList>
@@ -243,7 +243,7 @@ export function RegisterEmployeeForm({ possibleBosses }: { possibleBosses: Simpl
                       }}
                       className="cursor-pointer hover:bg-slate-100 aria-selected:bg-slate-100 !opacity-100 !pointer-events-auto py-2.5 px-3 mb-1"
                     >
-                      <Check className={cn("mr-2 h-4 w-4 text-[#73C056]", selectedBossId === "none" ? "opacity-100" : "opacity-0")} />
+                      <Check className={cn("mr-2 h-4 w-4 text-[#3e712c]", selectedBossId === "none" ? "opacity-100" : "opacity-0")} />
                       <span className="text-slate-500 italic">-- Sin Jefe (Director) --</span>
                     </CommandItem>
                     
@@ -257,7 +257,7 @@ export function RegisterEmployeeForm({ possibleBosses }: { possibleBosses: Simpl
                         }}
                         className="cursor-pointer hover:bg-blue-50 aria-selected:bg-blue-50 !opacity-100 !pointer-events-auto py-2.5 px-3 mb-0.5 rounded-sm transition-colors"
                       >
-                        <Check className={cn("mr-2 h-4 w-4 text-[#73C056]", selectedBossId === boss.id ? "opacity-100" : "opacity-0")} />
+                        <Check className={cn("mr-2 h-4 w-4 text-[#3e712c]", selectedBossId === boss.id ? "opacity-100" : "opacity-0")} />
                         <div className="flex flex-col">
                           <span className="font-medium text-slate-800">{boss.name}</span>
                           <span className="text-xs text-slate-500">{boss.jobTitle || 'Sin puesto'}</span>
@@ -289,7 +289,7 @@ export function RegisterEmployeeForm({ possibleBosses }: { possibleBosses: Simpl
         </div>
       </div>
 
-      <Button type="submit" className="w-full bg-[#73C056] hover:bg-[#62a847] text-white font-semibold py-6 shadow-md" disabled={loading}>
+      <Button type="submit" className="w-full bg-[#3e712c] hover:bg-[#315a23] text-white font-semibold min-h-12 rounded-lg py-3 shadow-none" disabled={loading}>
         {loading ? (
           <>Enviando...</>
         ) : (

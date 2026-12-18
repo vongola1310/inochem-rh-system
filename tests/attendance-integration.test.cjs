@@ -829,7 +829,7 @@ test('planeación: solo equipo directo, estados vigentes, regreso excluido e inc
   const outsider=await db.user.create({data:{name:'Equipo ajeno',employeeNumber:'QA-PLANNING-OTHER',email:'planning-other@example.test',password:'unused',entryDate:new Date('2020-01-01')}})
   const make=(userId,type,status,startDate,returnDate,approvedByBoss=false)=>db.request.create({data:{userId,type,status,startDate:new Date(startDate),returnDate:new Date(returnDate),approvedByBoss,daysRequested:1,observations:'PRIVATE COMMENT'}})
   const vacation=await make(users.employee.id,'VACATION','PENDING_HR','2026-12-30','2027-01-06',true)
-  await make(users.employee.id,'PERMIT_LATE','PENDING_BOSS','2027-01-07','2027-01-07')
+  const pendingPermit=await make(users.employee.id,'PERMIT_LATE','PENDING_BOSS','2027-01-07','2027-01-07')
   await make(users.employee.id,'PERMIT_HOME_OFFICE','APPROVED','2027-01-08','2027-01-08',true)
   const cancellation=await make(users.employee.id,'VACATION','CANCELLATION_REQUESTED','2027-01-11','2027-01-12',true)
   await make(users.employee.id,'VACATION','CANCELLED','2027-01-13','2027-01-14',true)
@@ -844,6 +844,7 @@ test('planeación: solo equipo directo, estados vigentes, regreso excluido e inc
   assert.equal(data.events.find(e=>e.id==='request-'+vacation.id).end,'2027-01-05')
   assert.equal(data.events.find(e=>e.id==='request-'+vacation.id).returnDate,'2027-01-06')
   assert.equal(data.events.filter(e=>e.pending).length,1)
+  assert.equal(data.events.find(e=>e.pending).requestId,pendingPermit.id)
   assert.equal(data.events.find(e=>e.id==='request-'+cancellation.id).status,'Cancelación solicitada · continúa vigente')
   assert.equal(data.events.find(e=>e.category==='MEDICAL').end,'2027-01-20')
   assert.ok(!JSON.stringify(data).includes('PRIVATE'),'No expone observaciones ni información médica')
@@ -853,4 +854,32 @@ test('planeación: solo equipo directo, estados vigentes, regreso excluido e inc
   act('boss');assert.equal(await getPlanningData('2027-01'),null,'Lista negra excluida')
   await db.user.update({where:{id:users.employee.id},data:{isBlacklisted:false}})
   session=null;await assert.rejects(getPlanningData('2027-01'),/Inicia sesión/)
+})
+
+test('aprobaciones: combina nombre, ausencia y recepción en CDMX sin mezclar equipos ni el regreso', { skip: !enabled, timeout: 60000 }, async () => {
+  const { approvalFilters, approvalWhere, approvalsHref, reviewReturn } = require('../lib/approval-filters.ts')
+  const newRequest = (userId, createdAt, extra={}) => db.request.create({data:{
+    userId, createdAt: new Date(createdAt), type: 'VACATION', daysRequested: 3,
+    startDate: new Date('2028-01-03'), returnDate: new Date('2028-01-06'), ...extra,
+  }})
+  const first = await newRequest(users.employee.id, '2027-12-31T06:00:00Z')
+  const last = await newRequest(users.employee.id, '2028-01-01T05:59:59Z', {type:'PERMIT_LATE', startDate:new Date('2028-01-04'), returnDate:new Date('2028-01-04')})
+  await newRequest(users.employee.id, '2028-01-01T06:00:00Z')
+  await newRequest(users.employee.id, '2027-12-31T05:59:59Z')
+  await newRequest(users.employee.id, '2027-12-31T08:00:00Z', {status:'APPROVED'})
+  await newRequest(users.hr.id, '2027-12-31T12:00:00Z')
+  const find = async params => {
+    const filters = approvalFilters({ received:'2027-12-31', day:'2028-01-04', ...params })
+    const rows = await db.request.findMany({where:approvalWhere(users.boss.id,filters),orderBy:{createdAt:filters.order}})
+    return rows.map(row=>row.id)
+  }
+  assert.deepEqual(await find({}),[first.id,last.id])
+  assert.deepEqual(await find({name:'EMPLO', order:'desc'}),[last.id,first.id])
+  assert.deepEqual(await find({name:'ajeno'}),[])
+  assert.deepEqual(await find({day:'2028-01-05'}),[first.id])
+  assert.deepEqual(await find({day:'2028-01-06'}),[])
+  const url = approvalsHref(approvalFilters({name:'José & Ana',day:'2028-01-05',order:'desc',approvalsPage:'3'}))
+  assert.equal(reviewReturn(url),url)
+  assert.equal(reviewReturn('/planning?month=2028-01'),'/planning?month=2028-01')
+  assert.equal(reviewReturn('//example.org'),'/')
 })
